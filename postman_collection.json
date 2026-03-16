@@ -1,0 +1,201 @@
+{
+    "info": {
+        "name": "Time Scheduling System API",
+        "description": "API endpoints for the Laravel + Filament scheduling system",
+        "_postman_id": "scheduling-api-v1",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://localhost:8000",
+            "type": "string"
+        }
+    ],
+    "item": [
+        {
+            "name": "Slots",
+            "item": [
+                {
+                    "name": "Get Available Slots",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/slots?service_id=1&date=2025-10-15",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "slots"],
+                            "query": [
+                                { "key": "service_id", "value": "1" },
+                                { "key": "date", "value": "2025-10-15" }
+                            ]
+                        },
+                        "description": "Returns all available slots for a service on a given date. Respects opening hours, breaks, holidays, and capacity."
+                    },
+                    "response": [
+                        {
+                            "name": "200 - Success",
+                            "status": "OK",
+                            "code": 200,
+                            "body": "{\n  \"data\": {\n    \"service_id\": 1,\n    \"service_name\": \"Haircut\",\n    \"date\": \"2025-10-15\",\n    \"slots\": [\n      {\n        \"start_time\": \"09:00\",\n        \"end_time\": \"09:30\",\n        \"available_capacity\": 1,\n        \"total_capacity\": 1\n      },\n      {\n        \"start_time\": \"09:40\",\n        \"end_time\": \"10:10\",\n        \"available_capacity\": 1,\n        \"total_capacity\": 1\n      }\n    ]\n  }\n}"
+                        },
+                        {
+                            "name": "404 - Service Not Found",
+                            "status": "Not Found",
+                            "code": 404,
+                            "body": "{\n  \"message\": \"Resource not found.\"\n}"
+                        },
+                        {
+                            "name": "422 - Validation Error",
+                            "status": "Unprocessable Entity",
+                            "code": 422,
+                            "body": "{\n  \"message\": \"Validation failed.\",\n  \"errors\": {\n    \"date\": [\"The date field must match the format Y-m-d.\"]\n  }\n}"
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Slots - Holiday (empty)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/slots?service_id=1&date=2025-12-25",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "slots"],
+                            "query": [
+                                { "key": "service_id", "value": "1" },
+                                { "key": "date", "value": "2025-12-25" }
+                            ]
+                        },
+                        "description": "Returns empty slots array if date is a holiday."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Bookings",
+            "item": [
+                {
+                    "name": "Create Booking - Success",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\",\n  \"service_id\": 1,\n  \"slot_start_time\": \"2025-10-15 09:00:00\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/bookings",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "bookings"]
+                        },
+                        "description": "Creates a confirmed booking. Returns 201 on success."
+                    },
+                    "response": [
+                        {
+                            "name": "201 - Booking Confirmed",
+                            "status": "Created",
+                            "code": 201,
+                            "body": "{\n  \"message\": \"Booking confirmed.\",\n  \"data\": {\n    \"id\": 42,\n    \"booking_reference\": \"BK-A1B2C3\",\n    \"name\": \"John Doe\",\n    \"email\": \"john@example.com\",\n    \"service\": \"Haircut\",\n    \"slot_start_time\": \"2025-10-15 09:00:00\",\n    \"slot_end_time\": \"2025-10-15 09:30:00\",\n    \"status\": \"confirmed\"\n  }\n}"
+                        }
+                    ]
+                },
+                {
+                    "name": "Create Booking - Slot Full (409)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane@example.com\",\n  \"service_id\": 1,\n  \"slot_start_time\": \"2025-10-15 09:00:00\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/bookings",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "bookings"]
+                        },
+                        "description": "Returns 409 when a slot is fully booked."
+                    },
+                    "response": [
+                        {
+                            "name": "409 - Slot Full",
+                            "status": "Conflict",
+                            "code": 409,
+                            "body": "{\n  \"message\": \"This slot is fully booked. Please choose another time.\"\n}"
+                        }
+                    ]
+                },
+                {
+                    "name": "Create Booking - Holiday (422)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\",\n  \"service_id\": 1,\n  \"slot_start_time\": \"2025-12-25 09:00:00\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/bookings",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "bookings"]
+                        },
+                        "description": "Returns 422 when the date is a holiday."
+                    }
+                },
+                {
+                    "name": "Create Booking - Break Time (422)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\",\n  \"service_id\": 1,\n  \"slot_start_time\": \"2025-10-15 13:00:00\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/bookings",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "bookings"]
+                        },
+                        "description": "Returns 422 when the slot falls within a break period."
+                    }
+                },
+                {
+                    "name": "Create Booking - Validation Error (422)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            { "key": "Content-Type", "value": "application/json" }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name\": \"\",\n  \"email\": \"not-an-email\",\n  \"service_id\": 999,\n  \"slot_start_time\": \"bad-date\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/bookings",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "bookings"]
+                        },
+                        "description": "Returns 422 with field-level validation errors."
+                    }
+                }
+            ]
+        }
+    ]
+}
